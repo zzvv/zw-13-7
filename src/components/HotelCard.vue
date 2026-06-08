@@ -18,7 +18,7 @@
         </div>
       </div>
       <div v-if="reviewSummary.reviewCount > 0" class="score-row">
-        <el-rate :model-value="reviewSummary.averageRating" disabled show-score text-color="#ff9900" />
+        <el-rate :model-value="reviewSummary.rating" disabled show-score text-color="#ff9900" />
         <span class="reviews">{{ reviewSummary.reviewCount }} 条评价</span>
       </div>
       <div class="meta-row">

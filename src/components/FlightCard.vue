@@ -30,7 +30,7 @@
         <div class="baggage"><el-icon><Suitcase /></el-icon> 托运{{ flight.baggage }}</div>
         <div class="on-time">准点率 {{ flight.onTimeRate }}</div>
         <div v-if="reviewSummary.reviewCount > 0" class="review-meta">
-          <el-rate :model-value="reviewSummary.averageRating" disabled size="small" show-score text-color="#ff9900" />
+          <el-rate :model-value="reviewSummary.rating" disabled size="small" show-score text-color="#ff9900" />
           <span class="review-count">{{ reviewSummary.reviewCount }}条评价</span>
         </div>
         <div v-if="reviewSummary.latestReview && reviewSummary.latestReview.content" class="latest-review">

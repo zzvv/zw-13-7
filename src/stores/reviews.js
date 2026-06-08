@@ -22,13 +22,13 @@ export const useReviewsStore = defineStore('reviews', () => {
   const getReviewSummary = (itemId, itemType) => {
     const itemReviews = getReviewsByItem(itemId, itemType)
     if (itemReviews.length === 0) {
-      return { averageRating: 0, reviewCount: 0, latestReview: null }
+      return { rating: 0, reviewCount: 0, latestReview: null }
     }
-    const totalRating = itemReviews.reduce((sum, r) => sum + r.rating, 0)
+    const latest = itemReviews[0]
     return {
-      averageRating: Number((totalRating / itemReviews.length).toFixed(1)),
+      rating: latest.rating,
       reviewCount: itemReviews.length,
-      latestReview: itemReviews[0]
+      latestReview: latest
     }
   }
 
