@@ -27,7 +27,7 @@ export const useReviewsStore = defineStore('reviews', () => {
     const latest = itemReviews[0]
     return {
       rating: latest.rating,
-      reviewCount: itemReviews.length,
+      reviewCount: 1,
       latestReview: latest
     }
   }
