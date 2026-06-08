@@ -29,6 +29,13 @@
       <div class="meta-info">
         <div class="baggage"><el-icon><Suitcase /></el-icon> 托运{{ flight.baggage }}</div>
         <div class="on-time">准点率 {{ flight.onTimeRate }}</div>
+        <div v-if="reviewSummary.reviewCount > 0" class="review-meta">
+          <el-rate :model-value="reviewSummary.averageRating" disabled size="small" show-score text-color="#ff9900" />
+          <span class="review-count">{{ reviewSummary.reviewCount }}条评价</span>
+        </div>
+        <div v-if="reviewSummary.latestReview && reviewSummary.latestReview.content" class="latest-review">
+          "{{ reviewSummary.latestReview.content.slice(0, 20) }}{{ reviewSummary.latestReview.content.length > 20 ? '...' : '' }}"
+        </div>
       </div>
 
       <div class="price-section">
@@ -48,14 +55,18 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFavoritesStore } from '../stores/favorites'
+import { useReviewsStore } from '../stores/reviews'
 import PriceCompareBar from './PriceCompareBar.vue'
 
 const props = defineProps({ flight: Object })
 const router = useRouter()
 const favoritesStore = useFavoritesStore()
+const reviewsStore = useReviewsStore()
 const selectedPlatform = ref(props.flight.prices[0]?.platform)
 
 const isFav = computed(() => favoritesStore.isFavorite(props.flight.id, 'flight'))
+
+const reviewSummary = computed(() => reviewsStore.getReviewSummary(props.flight.id, 'flight'))
 
 function toggleFav() {
   favoritesStore.toggleFavorite({ ...props.flight, type: 'flight' })
@@ -134,6 +145,26 @@ function book() {
     color: #909399;
     line-height: 1.8;
     .el-icon { margin-right: 4px; vertical-align: middle; }
+    .review-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      :deep(.el-rate) { display: inline-flex; }
+      .review-count {
+        font-size: 11px;
+        color: #909399;
+      }
+    }
+    .latest-review {
+      font-size: 11px;
+      color: #606266;
+      font-style: italic;
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
   .price-section {
     .actions {

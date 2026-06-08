@@ -18,9 +18,12 @@
         </div>
       </div>
       <div class="score-row">
-        <el-rate :model-value="hotel.score" disabled show-score text-color="#ff9900" />
-        <span class="reviews">{{ hotel.reviewCount }} 条评价</span>
+        <el-rate :model-value="displayScore" disabled show-score text-color="#ff9900" />
+        <span class="reviews">{{ totalReviewCount }} 条评价</span>
         <span class="distance">距市中心 {{ hotel.distance }}</span>
+      </div>
+      <div v-if="latestReviewContent" class="latest-review-hint">
+        "{{ latestReviewContent }}"
       </div>
       <div class="address">{{ hotel.address }}</div>
       <div class="amenities">
@@ -43,14 +46,34 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFavoritesStore } from '../stores/favorites'
+import { useReviewsStore } from '../stores/reviews'
 import PriceCompareBar from './PriceCompareBar.vue'
 
 const props = defineProps({ hotel: Object })
 const router = useRouter()
 const favoritesStore = useFavoritesStore()
+const reviewsStore = useReviewsStore()
 const selectedPlatform = ref(props.hotel.prices[0]?.platform)
 
 const isFav = computed(() => favoritesStore.isFavorite(props.hotel.id, 'hotel'))
+
+const reviewSummary = computed(() => reviewsStore.getReviewSummary(props.hotel.id, 'hotel'))
+
+const displayScore = computed(() => {
+  const realReviews = reviewSummary.value.reviewCount
+  if (realReviews === 0) return props.hotel.score
+  return reviewSummary.value.averageRating
+})
+
+const totalReviewCount = computed(() => {
+  return props.hotel.reviewCount + reviewSummary.value.reviewCount
+})
+
+const latestReviewContent = computed(() => {
+  const latest = reviewSummary.value.latestReview
+  if (!latest || !latest.content) return ''
+  return latest.content.length > 25 ? latest.content.slice(0, 25) + '...' : latest.content
+})
 
 function toggleFav() {
   favoritesStore.toggleFavorite({ ...props.hotel, type: 'hotel' })
@@ -114,6 +137,14 @@ function book() {
       margin-bottom: 8px;
       font-size: 12px;
       color: #909399;
+    }
+    .latest-review-hint {
+      font-size: 12px;
+      color: #606266;
+      font-style: italic;
+      margin-bottom: 8px;
+      padding-left: 4px;
+      border-left: 2px solid #e4e7ed;
     }
     .address {
       font-size: 12px;

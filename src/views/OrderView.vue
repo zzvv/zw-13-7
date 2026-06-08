@@ -42,19 +42,37 @@
         <div class="order-actions">
           <el-button v-if="order.status === '待支付'" type="primary" size="small" @click="pay(order.id)">立即支付</el-button>
           <el-button v-if="order.status === '待支付'" size="small" @click="cancel(order.id)">取消订单</el-button>
-          <el-button v-if="order.status === '已支付'" size="small" disabled>已完成</el-button>
+          <template v-if="order.status === '已支付'">
+            <el-button v-if="getOrderReview(order.id)" size="small" type="success" plain disabled>已评价</el-button>
+            <el-button v-else type="primary" size="small" @click="openReview(order)">发表评价</el-button>
+          </template>
+        </div>
+
+        <div v-if="order.status === '已支付' && getOrderReview(order.id)" class="review-display">
+          <div class="review-header">
+            <el-rate :model-value="getOrderReview(order.id).rating" disabled show-score text-color="#ff9900" size="small" />
+            <span class="review-time">{{ formatTime(getOrderReview(order.id).createTime) }}</span>
+          </div>
+          <div v-if="getOrderReview(order.id).content" class="review-content">{{ getOrderReview(order.id).content }}</div>
         </div>
       </div>
     </div>
+
+    <ReviewDialog v-model="reviewDialogVisible" :order="currentReviewOrder" @success="() => {}" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { useOrdersStore } from '../stores/orders'
+import { useReviewsStore } from '../stores/reviews'
+import ReviewDialog from '../components/ReviewDialog.vue'
 
 const ordersStore = useOrdersStore()
+const reviewsStore = useReviewsStore()
 const activeTab = ref('all')
+const reviewDialogVisible = ref(false)
+const currentReviewOrder = ref(null)
 
 const filteredOrders = computed(() => {
   if (activeTab.value === 'all') return ordersStore.orders
@@ -85,6 +103,15 @@ function pay(id) {
 function cancel(id) {
   ordersStore.cancelOrder(id)
   ElMessage.info('订单已取消')
+}
+
+function openReview(order) {
+  currentReviewOrder.value = order
+  reviewDialogVisible.value = true
+}
+
+function getOrderReview(orderId) {
+  return reviewsStore.getReviewByOrder(orderId)
 }
 </script>
 
@@ -146,6 +173,29 @@ function cancel(id) {
     margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid #f0f0f0;
+  }
+  .review-display {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #f0f0f0;
+    background: #fafbfc;
+    border-radius: 8px;
+    padding: 12px 14px;
+    .review-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+      .review-time {
+        font-size: 12px;
+        color: #909399;
+      }
+    }
+    .review-content {
+      font-size: 13px;
+      color: #606266;
+      line-height: 1.6;
+    }
   }
 }
 </style>
