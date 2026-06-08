@@ -17,9 +17,12 @@
           <el-icon v-for="i in hotel.star" :key="i" color="#F7BA2A"><StarFilled /></el-icon>
         </div>
       </div>
-      <div class="score-row">
-        <el-rate :model-value="displayScore" disabled show-score text-color="#ff9900" />
-        <span class="reviews">{{ totalReviewCount }} 条评价</span>
+      <div v-if="reviewSummary.reviewCount > 0" class="score-row">
+        <el-rate :model-value="reviewSummary.averageRating" disabled show-score text-color="#ff9900" />
+        <span class="reviews">{{ reviewSummary.reviewCount }} 条评价</span>
+      </div>
+      <div class="meta-row">
+        <span v-if="reviewSummary.reviewCount === 0" class="no-review">暂无用户评价</span>
         <span class="distance">距市中心 {{ hotel.distance }}</span>
       </div>
       <div v-if="latestReviewContent" class="latest-review-hint">
@@ -58,16 +61,6 @@ const selectedPlatform = ref(props.hotel.prices[0]?.platform)
 const isFav = computed(() => favoritesStore.isFavorite(props.hotel.id, 'hotel'))
 
 const reviewSummary = computed(() => reviewsStore.getReviewSummary(props.hotel.id, 'hotel'))
-
-const displayScore = computed(() => {
-  const realReviews = reviewSummary.value.reviewCount
-  if (realReviews === 0) return props.hotel.score
-  return reviewSummary.value.averageRating
-})
-
-const totalReviewCount = computed(() => {
-  return props.hotel.reviewCount + reviewSummary.value.reviewCount
-})
 
 const latestReviewContent = computed(() => {
   const latest = reviewSummary.value.latestReview
@@ -134,9 +127,20 @@ function book() {
       display: flex;
       align-items: center;
       gap: 12px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: #909399;
+    }
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       margin-bottom: 8px;
       font-size: 12px;
       color: #909399;
+      .no-review {
+        color: #c0c4cc;
+      }
     }
     .latest-review-hint {
       font-size: 12px;
