@@ -25,27 +25,53 @@ const airports = [
 ]
 
 const platforms = ['携程', '飞猪', '去哪儿', '美团', '同程', '航旅纵横', '官方App']
+const aircraftTypes = ['波音737', '空客A320', '波音787', '空客A350']
 
-function randomInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min
+function hashCode(str) {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i)
+    hash = ((hash << 5) - hash) + char
+    hash = hash & hash
+  }
+  return Math.abs(hash)
+}
+
+function createSeededRandom(seed) {
+  let s = seed || 1
+  return function() {
+    s = (s * 9301 + 49297) % 233280
+    return s / 233280
+  }
 }
 
 function formatTime(hour, minute) {
   return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`
 }
 
-function generateFlightId() {
-  return 'FL' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 3).toUpperCase()
+function generateFlightId(airlineCode, flightNoNum, date, fromCode, toCode, depHour, depMinute) {
+  const seed = `${airlineCode}${flightNoNum}${date}${fromCode}${toCode}${depHour}${depMinute}`
+  const hex = hashCode(seed).toString(36).toUpperCase().padStart(8, '0')
+  return 'FL' + hex.slice(0, 10)
 }
 
 export function generateFlights(fromCity, toCity, date, count = 50) {
+  const seedStr = `flights_${fromCity}_${toCity}_${date}_${count}`
+  const seed = hashCode(seedStr)
+  const random = createSeededRandom(seed)
+
   const flights = []
   const fromAirport = airports.find(a => a.city === fromCity) || airports[0]
   const toAirport = airports.find(a => a.city === toCity) || airports[1]
 
+  function randomInt(min, max) {
+    return Math.floor(random() * (max - min + 1)) + min
+  }
+
   for (let i = 0; i < count; i++) {
     const airline = airlines[randomInt(0, airlines.length - 1)]
-    const flightNo = airline.code + randomInt(1000, 9999)
+    const flightNoNum = randomInt(1000, 9999)
+    const flightNo = airline.code + flightNoNum
 
     const depHour = randomInt(6, 23)
     const depMinute = randomInt(0, 59)
@@ -55,7 +81,7 @@ export function generateFlights(fromCity, toCity, date, count = 50) {
     const arrHour = (depHour + durationHour + Math.floor((depMinute + durationMinute) / 60)) % 24
     const arrMinute = (depMinute + durationMinute) % 60
 
-    const stops = Math.random() > 0.8 ? (Math.random() > 0.5 ? 1 : 2) : 0
+    const stops = random() > 0.8 ? (random() > 0.5 ? 1 : 2) : 0
     const stopCities = stops > 0
       ? Array.from({ length: stops }, () => airports[randomInt(0, airports.length - 1)].city)
       : []
@@ -65,11 +91,11 @@ export function generateFlights(fromCity, toCity, date, count = 50) {
       platform: p,
       price: basePrice + randomInt(-200, 300),
       originalPrice: basePrice + randomInt(100, 500),
-      tag: Math.random() > 0.7 ? (Math.random() > 0.5 ? '特价' : '返现') : null
+      tag: random() > 0.7 ? (random() > 0.5 ? '特价' : '返现') : null
     })).sort((a, b) => a.price - b.price)
 
     flights.push({
-      id: generateFlightId(),
+      id: generateFlightId(airline.code, flightNoNum, date, fromAirport.code, toAirport.code, depHour, depMinute),
       type: 'flight',
       airline,
       flightNo,
@@ -85,7 +111,7 @@ export function generateFlights(fromCity, toCity, date, count = 50) {
       prices,
       lowestPrice: prices[0].price,
       baggage: randomInt(20, 30) + 'kg',
-      aircraft: ['波音737', '空客A320', '波音787', '空客A350'][randomInt(0, 3)],
+      aircraft: aircraftTypes[randomInt(0, aircraftTypes.length - 1)],
       onTimeRate: randomInt(80, 99) + '%'
     })
   }

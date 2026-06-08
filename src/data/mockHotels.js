@@ -13,57 +13,84 @@ const amenitiesList = [
 ]
 
 const roomTypes = ['大床房', '双床房', '家庭房', '套房', '豪华套房']
-
 const platforms = ['携程', '飞猪', '去哪儿', '美团', '同程', 'Booking', '官方']
+const districts = ['朝阳区', '海淀区', '浦东新区', '天河区', '南山区']
 
-function randomInt(min, max) {
-  return Math.floor(Math.random() * (max - min + 1)) + min
+function hashCode(str) {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i)
+    hash = ((hash << 5) - hash) + char
+    hash = hash & hash
+  }
+  return Math.abs(hash)
 }
 
-function randomSubset(arr, min, max) {
-  const count = randomInt(min, max)
-  const shuffled = [...arr].sort(() => Math.random() - 0.5)
+function createSeededRandom(seed) {
+  let s = seed || 1
+  return function() {
+    s = (s * 9301 + 49297) % 233280
+    return s / 233280
+  }
+}
+
+function randomInt(random, min, max) {
+  return Math.floor(random() * (max - min + 1)) + min
+}
+
+function randomSubset(arr, random, min, max) {
+  const count = randomInt(random, min, max)
+  const shuffled = [...arr].sort(() => random() - 0.5)
   return shuffled.slice(0, count)
 }
 
 export function generateHotels(city, count = 40) {
+  const seedStr = `hotels_${city}_${count}`
+  const seed = hashCode(seedStr)
+  const random = createSeededRandom(seed)
+
   const hotels = []
 
   for (let i = 0; i < count; i++) {
-    const star = Math.random() > 0.5 ? randomInt(3, 5) : (Math.random() > 0.3 ? 2 : 5)
-    const basePrice = star * 200 + randomInt(-100, 300)
+    const nameIdx = randomInt(random, 0, hotelNames.length - 1)
+    const hotelFullName = city + hotelNames[nameIdx]
+
+    const star = random() > 0.5 ? randomInt(random, 3, 5) : (random() > 0.3 ? 2 : 5)
+    const basePrice = star * 200 + randomInt(random, -100, 300)
 
     const prices = platforms.map(p => ({
       platform: p,
-      price: Math.max(80, basePrice + randomInt(-150, 200)),
-      originalPrice: basePrice + randomInt(50, 300),
-      breakfast: Math.random() > 0.5,
-      cancelPolicy: Math.random() > 0.5 ? '免费取消' : '限时取消'
+      price: Math.max(80, basePrice + randomInt(random, -150, 200)),
+      originalPrice: basePrice + randomInt(random, 50, 300),
+      breakfast: random() > 0.5,
+      cancelPolicy: random() > 0.5 ? '免费取消' : '限时取消'
     })).sort((a, b) => a.price - b.price)
 
-    const score = star >= 4 ? randomInt(42, 49) / 10 : randomInt(35, 47) / 10
-    const reviewCount = randomInt(100, 15000)
+    const score = star >= 4 ? randomInt(random, 42, 49) / 10 : randomInt(random, 35, 47) / 10
+    const reviewCount = randomInt(random, 100, 15000)
+
+    const hotelId = 'HT' + hashCode(`${city}_${nameIdx}_${i}`).toString(36).toUpperCase().padStart(8, '0').slice(0, 10)
 
     hotels.push({
-      id: 'HT' + Date.now().toString(36).toUpperCase() + i.toString(36).toUpperCase(),
+      id: hotelId,
       type: 'hotel',
-      name: city + hotelNames[randomInt(0, hotelNames.length - 1)],
+      name: hotelFullName,
       city,
       star,
       score,
       reviewCount,
-      address: city + '市' + ['朝阳区', '海淀区', '浦东新区', '天河区', '南山区'][randomInt(0, 4)] + '路' + randomInt(1, 999) + '号',
-      distance: (Math.random() * 10).toFixed(1) + 'km',
-      amenities: randomSubset(amenitiesList, 3, 8),
+      address: city + '市' + districts[randomInt(random, 0, districts.length - 1)] + '路' + randomInt(random, 1, 999) + '号',
+      distance: (random() * 10).toFixed(1) + 'km',
+      amenities: randomSubset(amenitiesList, random, 3, 8),
       images: Array.from({ length: 5 }, (_, idx) =>
-        `https://picsum.photos/400/300?random=${i * 10 + idx}`
+        `https://picsum.photos/400/300?random=${hashCode(hotelId + idx)}`
       ),
-      roomType: roomTypes[randomInt(0, roomTypes.length - 1)],
+      roomType: roomTypes[randomInt(random, 0, roomTypes.length - 1)],
       prices,
       lowestPrice: prices[0].price,
-      tags: randomSubset(['热销', '新开业', '商务优选', '亲子推荐', '网红打卡', '近地铁', '近机场'], 0, 3),
-      lat: 30 + Math.random() * 10,
-      lng: 110 + Math.random() * 20
+      tags: randomSubset(['热销', '新开业', '商务优选', '亲子推荐', '网红打卡', '近地铁', '近机场'], random, 0, 3),
+      lat: 30 + random() * 10,
+      lng: 110 + random() * 20
     })
   }
 
